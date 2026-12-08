@@ -4,13 +4,14 @@ const OpenAI = require("openai");
 const path = require("path");
 
 const app = express();
-
 app.use(express.json({ limit: "30kb" }));
-
-app.use(express.static(path.join(__dirname, "public")));
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
+});
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "Index.html"));
 });
 
 app.get("/health", (req, res) => {
@@ -22,39 +23,31 @@ app.post("/api/chat", async (req, res) => {
     const messages = req.body.messages;
 
     if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({
-        error: "Envie uma mensagem."
-      });
+      return res.status(400).json({ error: "Envie uma mensagem." });
     }
 
-    const history = messages.slice(-20).filter(msg =>
-      msg &&
-      ["user", "assistant"].includes(msg.role) &&
-      typeof msg.content === "string"
+    const history = messages.slice(-20).filter(m =>
+      m &&
+      ["user", "assistant"].includes(m.role) &&
+      typeof m.content === "string"
     );
 
     if (!history.length || history[history.length - 1].role !== "user") {
-      return res.status(400).json({
-        error: "Mensagem inválida."
-      });
+      return res.status(400).json({ error: "Mensagem inválida." });
     }
 
     const response = await openai.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-6-astra",
-      instructions:
-        "Você é a Brayan AI. Responda em português brasileiro, seja inteligente, educada e converse naturalmente.",
+      model: "gpt-6.1-sol",
+      instructions: "Você é a Brayan AI. Responda em português brasileiro, de forma inteligente, educada e natural.",
       input: history
     });
 
-    res.json({
-      reply: response.output_text
-    });
+    res.json({ reply: response.output_text });
 
   } catch (error) {
-    console.error("Erro na IA:", error.message);
-
+    console.error(error);
     res.status(500).json({
-      error: "Não consegui gerar uma resposta. Verifique o servidor."
+      error: "Erro ao conversar com a Brayan AI."
     });
   }
 });
@@ -62,5 +55,5 @@ app.post("/api/chat", async (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("Brayan AI online na porta " + PORT);
+  console.log("Brayan AI online!");
 });
